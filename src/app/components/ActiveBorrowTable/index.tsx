@@ -1,16 +1,16 @@
 import React from 'react';
 import { useTable, useSortBy } from 'react-table';
 import { Icon, Text } from '@blueprintjs/core';
+import { useDispatch } from 'react-redux';
+import styled from 'styled-components';
 
-import { formatAsBTC } from 'utils/display-text/format';
 import { AssetsDictionary } from 'utils/blockchain/assets-dictionary';
+import { actions } from 'app/containers/LendBorrowSovryn/slice';
 
 import { InterestAPR } from '../ActiveUserLoanContainer/components/InterestAPR';
 import { DisplayDate } from '../ActiveUserLoanContainer/components/DisplayDate';
 import { BorrowAmount } from './BorrowAmount';
-import { useDispatch } from 'react-redux';
-import { actions } from 'app/containers/LendBorrowSovryn/slice';
-import styled from 'styled-components';
+import { CollateralAmount } from './CollateralAmount';
 
 interface Props {
   data: any;
@@ -61,7 +61,15 @@ export function ActiveBorrowTable(props: Props) {
             }
           />
         ),
-        collateralAmount: formatAsBTC(item.collateral, item.collateralToken),
+        collateralAmount: (
+          <CollateralAmount
+            amount={item.collateral}
+            asset={
+              AssetsDictionary.getByTokenContractAddress(item.collateralToken)
+                .asset
+            }
+          />
+        ),
         interestAPR: (
           <InterestAPR
             interestPerDay={item.interestOwedPerDay}
