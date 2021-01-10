@@ -13,7 +13,7 @@ export function usePriceFeeds_tradingPairRates() {
   const dispatch = useDispatch();
 
   const getRate = useCallback(async (sourceAsset: Asset, destAsset: Asset) => {
-    return contractReader.call('priceFeed', 'queryRate', [
+    return await contractReader.call('priceFeed', 'queryRate', [
       getTokenContract(sourceAsset).address,
       getTokenContract(destAsset).address,
     ]);
