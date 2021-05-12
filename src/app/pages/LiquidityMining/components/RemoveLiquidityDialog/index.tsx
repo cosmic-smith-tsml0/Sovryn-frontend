@@ -1,14 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { bignumber } from 'mathjs';
 
 import { FormGroup } from 'form/FormGroup';
-
 import { Dialog } from '../../../../containers/Dialog';
 import { translations } from '../../../../../locales/i18n';
 import { useCanInteract } from '../../../../hooks/useCanInteract';
 import { useWeiAmount } from '../../../../hooks/useWeiAmount';
 import { useSlippage } from '../../../BuySovPage/components/BuyForm/useSlippage';
-import { bignumber } from 'mathjs';
 import {
   getAmmContract,
   getTokenContract,
@@ -31,6 +30,7 @@ import {
 } from '../../../../../utils/models/liquidity-pool';
 import { weiToNumberFormat } from '../../../../../utils/display-text/format';
 import { useLiquidityMining_getUserInfo } from '../../hooks/useLiquidityMining_getUserInfo';
+import { Asset } from '../../../../../types';
 
 interface Props {
   pool: LiquidityPool;
@@ -75,25 +75,7 @@ export function RemoveLiquidityDialog({ pool, ...props }: Props) {
   );
 
   // We are hard-coding 5% slippage here
-  const { minReturn } = useSlippage(poolWeiAmount, 5);
-
-  const {
-    value: expectedReturnAndFee,
-    loading: expectedReturnLoading,
-  } = useRemoveLiquidityReturnAndFee(
-    pool.poolAsset,
-    supplyAsset.getContractAddress(),
-    poolWeiAmount,
-  );
-
-  const { expectedReturn, fee } = useMemo(() => {
-    return {
-      expectedReturn: bignumber(expectedReturnAndFee[0])
-        .minus(expectedReturnAndFee[1])
-        .toFixed(0),
-      fee: expectedReturnAndFee[1],
-    };
-  }, [expectedReturnAndFee]);
+  const { minReturn } = useSlippage(weiAmount, 5);
 
   const { withdraw, ...tx } = useMining_ApproveAndRemoveLiquidityV2(
     pool.poolAsset,
@@ -104,15 +86,18 @@ export function RemoveLiquidityDialog({ pool, ...props }: Props) {
   );
 
   const valid = useMemo(() => {
-    return true;
-  }, []);
+    return (
+      bignumber(poolWeiAmount).lessThanOrEqualTo(poolTokenBalance) &&
+      bignumber(poolWeiAmount).greaterThan(0)
+    );
+  }, [poolTokenBalance, poolWeiAmount]);
 
   const txFeeArgs = useMemo(() => {
     return [
       getAmmContract(pool.poolAsset).address,
       getTokenContract(asset).address,
-      poolWeiAmount,
-      minReturn,
+      poolWeiAmount || '0',
+      minReturn || '0',
     ];
   }, [pool.poolAsset, asset, poolWeiAmount, minReturn]);
 
@@ -143,31 +128,21 @@ export function RemoveLiquidityDialog({ pool, ...props }: Props) {
             />
           </FormGroup>
           <ArrowDown />
-          <FormGroup label="Expected Return:">
+          <FormGroup label="Reward:">
+            {/* Calculation be added later */}
             <DummyInput
               value={
                 <LoadableValue
-                  loading={expectedReturnLoading}
-                  value={weiToNumberFormat(expectedReturn, 6)}
+                  loading={false}
+                  value={weiToNumberFormat('0', 6)}
                 />
               }
-              appendElem={<AssetRenderer asset={asset} />}
-            />
-          </FormGroup>
-          <FormGroup label="Fee:" className="tw-mb-5">
-            <DummyInput
-              value={
-                <LoadableValue
-                  loading={expectedReturnLoading}
-                  value={weiToNumberFormat(fee, 6)}
-                />
-              }
-              appendElem={<AssetRenderer asset={asset} />}
+              appendElem={<AssetRenderer asset={Asset.SOV} />}
             />
           </FormGroup>
           <TxFeeCalculator
             args={txFeeArgs}
-            methodName="addLiquidityToV2"
+            methodName="removeLiquidityFromV2"
             contractName="BTCWrapperProxy"
           />
           {/*{topupLocked?.maintenance_active && (*/}
