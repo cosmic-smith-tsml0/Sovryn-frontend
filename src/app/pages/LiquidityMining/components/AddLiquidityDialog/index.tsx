@@ -7,7 +7,6 @@ import { FormGroup } from 'form/FormGroup';
 import { translations } from '../../../../../locales/i18n';
 import { Dialog } from '../../../../containers/Dialog';
 import { CollateralAssets } from '../../../MarginTradePage/components/CollateralAssets';
-import { useSlippage } from '../../../BuySovPage/components/BuyForm/useSlippage';
 import { useWeiAmount } from '../../../../hooks/useWeiAmount';
 import { AmountInput } from 'form/AmountInput';
 import { DialogButton } from 'form/DialogButton';
@@ -41,7 +40,8 @@ export function AddLiquidityDialog({ pool, ...props }: Props) {
   const [amount, setAmount] = useState('0');
   const weiAmount = useWeiAmount(amount);
   // We are hard-coding 5% slippage here
-  const { minReturn } = useSlippage(weiAmount, 5);
+  // const { minReturn } = useSlippage(weiAmount, 5);
+  const minReturn = '1';
 
   const { value: balance } = useAssetBalanceOf(asset);
 
@@ -49,7 +49,7 @@ export function AddLiquidityDialog({ pool, ...props }: Props) {
     pool.poolAsset,
     asset,
     weiAmount,
-    '1',
+    minReturn,
   );
 
   const valid = useMemo(() => {
@@ -66,7 +66,7 @@ export function AddLiquidityDialog({ pool, ...props }: Props) {
       weiAmount,
       minReturn,
     ];
-  }, [pool.poolAsset, asset, weiAmount, minReturn]);
+  }, [pool, asset, weiAmount, minReturn]);
 
   const handleConfirm = () => deposit();
 
